@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+  version  = "6.3.0" // 与依赖版本严格一致
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL") // 读取.env中的MongoDB地址
+}
+
+// 用户角色枚举
+enum UserRole {
+  merchant // 商户
+  admin    // 管理员
+}
+
+// 酒店状态枚举
+enum HotelStatus {
+  pending  // 待审核
+  passed   // 审核通过
+  rejected // 审核驳回
+}
+
+// 用户模型（MongoDB 需加@db.ObjectId）
+model User {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  username    String   @unique
+  password    String
+  role        UserRole @default(merchant)
+  createTime  DateTime @default(now()) @map("createTime")
+  updateTime  DateTime @updatedAt @map("updateTime")
+  hotels      Hotel[]  // 关联商户创建的酒店
+  @@map("users")
+}
+
+// 酒店模型
+model Hotel {
+  id          String      @id @default(auto()) @map("_id") @db.ObjectId
+  nameCn      String      // 酒店中文名
+  nameEn      String      // 酒店英文名
+  address     String      // 地址
+  star        Int         // 星级（1-5）
+  roomType    String[]    // 房型
+  price       Float       // 价格
+  openTime    String      // 开业时间
+  attractions String[]    // 周边景点
+  traffic     String      // 交通信息
+  discount    Json?       // 优惠信息 {type: string, value: number}
+  status      HotelStatus @default(pending) // 审核状态
+  merchantId  String      @db.ObjectId // 关联商户ID
+  merchant    User        @relation(fields: [merchantId], references: [id])
+  createTime  DateTime    @default(now()) @map("createTime")
+  updateTime  DateTime    @updatedAt @map("updateTime")
+  @@map("hotels")
+}
